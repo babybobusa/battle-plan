@@ -4,11 +4,11 @@ import { axialFromOddR, key } from "./hex.js";
 
 /**
  * . land   ~ water   m mine (25)   v fire   z frost   # empty
- * 1 armor  2 rotor   3 skiff       4 tower            player
- * a armor  b rotor   c skiff       d tower            crimson
- * e armor  f rotor   g skiff       h tower            amber
- * i armor  j rotor   k skiff       l tower            verdant
- * n gray fort   o gray rotor   p gray tower
+ * 1 tank   2 helipad  3 hover dock  4 tower   5 shroud yard   player
+ * a tank   b helipad  c hover dock  d tower   s shroud yard   crimson
+ * e tank   f helipad  g hover dock  h tower   q shroud yard   amber
+ * i tank   j helipad  k hover dock  l tower   u shroud yard   verdant
+ * n gray tank  o gray pad  p gray tower  r gray shroud yard
  */
 const TERRAIN = {
   ".": "land",
@@ -23,21 +23,26 @@ const BASES = {
   2: { owner: "player", kind: "pad", troops: 16, cap: 30, growth: 1.16 },
   3: { owner: "player", kind: "skiff", troops: 16, cap: 32, growth: 1.2 },
   4: { owner: "player", kind: "turret", troops: 20, cap: 36, growth: 0.72 },
+  5: { owner: "player", kind: "shroud", troops: 16, cap: 30, growth: 1.1 },
   a: { owner: "red", kind: "fort", troops: 14, cap: 32, growth: 1.0 },
   b: { owner: "red", kind: "pad", troops: 13, cap: 28, growth: 0.98 },
   c: { owner: "red", kind: "skiff", troops: 14, cap: 30, growth: 1.02 },
   d: { owner: "red", kind: "turret", troops: 16, cap: 32, growth: 0.66 },
+  s: { owner: "red", kind: "shroud", troops: 14, cap: 28, growth: 0.95 },
   e: { owner: "amber", kind: "fort", troops: 14, cap: 32, growth: 0.98 },
   f: { owner: "amber", kind: "pad", troops: 13, cap: 28, growth: 0.96 },
   g: { owner: "amber", kind: "skiff", troops: 14, cap: 30, growth: 1.0 },
   h: { owner: "amber", kind: "turret", troops: 16, cap: 32, growth: 0.64 },
+  q: { owner: "amber", kind: "shroud", troops: 14, cap: 28, growth: 0.95 },
   i: { owner: "verdant", kind: "fort", troops: 15, cap: 34, growth: 1.0 },
   j: { owner: "verdant", kind: "pad", troops: 13, cap: 28, growth: 0.96 },
   k: { owner: "verdant", kind: "skiff", troops: 14, cap: 30, growth: 1.0 },
   l: { owner: "verdant", kind: "turret", troops: 16, cap: 34, growth: 0.66 },
+  u: { owner: "verdant", kind: "shroud", troops: 14, cap: 28, growth: 0.95 },
   n: { owner: "neutral", kind: "fort", troops: 14, cap: 14, growth: 0 },
   o: { owner: "neutral", kind: "pad", troops: 14, cap: 14, growth: 0 },
   p: { owner: "neutral", kind: "turret", troops: 18, cap: 18, growth: 0 },
+  r: { owner: "neutral", kind: "shroud", troops: 14, cap: 14, growth: 0 },
 };
 
 export const AI = {
@@ -184,7 +189,8 @@ const RAW = [
   {
     id: 10,
     name: "Rotor Yard",
-    blurb: "Rotors fly over water. Armor still has to walk.",
+    tip: "heli",
+    blurb: "Helicopters cross water and ignore mines, fire, and frost. Tanks still walk.",
     ai: AI.calm,
     rows: ["n.~.a", ".....", "2...1"],
     tune: {
@@ -197,7 +203,7 @@ const RAW = [
   {
     id: 11,
     name: "Over the Blue",
-    blurb: "Drag armor through your rotor pad. It lifts off and crosses.",
+    blurb: "March tanks through your helipad. They become helicopters and cross.",
     ai: AI.calm,
     rows: ["n.~.a", "~~~~~", "2...1"],
     tune: {
@@ -210,7 +216,7 @@ const RAW = [
   {
     id: 12,
     name: "High Pad",
-    blurb: "Crimson rotors can cross the same water you can.",
+    blurb: "Crimson helicopters can cross the same water you can.",
     ai: AI.steady,
     rows: ["b.~.n", ".....", ".~.~.", "1...2"],
     tune: {
@@ -223,7 +229,7 @@ const RAW = [
   {
     id: 13,
     name: "Quiet Mines",
-    blurb: "A mine knocks 25 off armor and skiffs. Rotors sail over.",
+    blurb: "A mine knocks 25 off tanks, hovercraft, and shroud trucks. Helicopters sail over.",
     ai: AI.steady,
     rows: ["1.m.n", ".....", "n...a"],
     tune: {
@@ -276,7 +282,7 @@ const RAW = [
   {
     id: 17,
     name: "Frost Mile",
-    blurb: "Frost slows armor and skiffs. Rotors keep their pace.",
+    blurb: "Frost slows tanks, hovercraft, and shroud trucks. Helicopters keep their pace.",
     ai: AI.steady,
     rows: ["a.z.n", ".....", "z.1.z", "..1.."],
     tune: {
@@ -289,7 +295,7 @@ const RAW = [
   {
     id: 18,
     name: "Ember and Ice",
-    blurb: "Your rotor ignores both traps. Armor should go around.",
+    blurb: "Your helicopter ignores both traps. Tanks should go around.",
     ai: AI.steady,
     rows: ["n.v.a", ".z.z.", "1...2", "..n.."],
     tune: {
@@ -337,9 +343,10 @@ const RAW = [
   {
     id: 21,
     name: "Tower Road",
-    blurb: "Your own tower fires while you march.",
+    tip: "shroud",
+    blurb: "Shroud trucks blank enemy towers for a few seconds and cover nearby friends.",
     ai: AI.bold,
-    rows: ["..a..", "..n..", "..4..", ".....", ".1.1."],
+    rows: ["..a..", "..n..", "..4..", ".....", ".5.1."],
     tune: {
       "2,0": { troops: 16, cap: 32, growth: 0.95 },
       "2,1": { troops: 18 },
@@ -384,7 +391,7 @@ const RAW = [
   {
     id: 24,
     name: "Amber Coast",
-    blurb: "Pockets of water. Rotors skip them; armor walks the spine.",
+    blurb: "Pockets of water. Helicopters skip them; tanks walk the spine.",
     ai: AI.bold,
     rows: ["e.~.n.a", ".......", "~~...~~", ".1.2.1."],
     tune: {
@@ -399,7 +406,8 @@ const RAW = [
   {
     id: 25,
     name: "Skiff Launch",
-    blurb: "Skiffs cross water, but mines and fire still catch them.",
+    tip: "hover",
+    blurb: "Hovercraft cross water, but mines, fire, and frost still catch them.",
     ai: AI.bold,
     rows: ["n.m.~.a", "~.~~~.~", "3.....1"],
     tune: {
@@ -412,7 +420,7 @@ const RAW = [
   {
     id: 26,
     name: "Reed Channel",
-    blurb: "A river splits the map. Skiffs and rotors are your bridges.",
+    blurb: "A river splits the map. Hovercraft and helicopters are your bridges.",
     ai: AI.bold,
     rows: [
       "n..a..n",
@@ -421,7 +429,7 @@ const RAW = [
       "..n....",
       "...~..e",
       ".......",
-      "3..1..2",
+      "3.5.1.2",
     ],
     tune: {
       "3,0": { troops: 14, cap: 30, growth: 0.9 },
@@ -444,7 +452,7 @@ const RAW = [
       ".m...z.",
       ".......",
       "..n.n..",
-      ".......",
+      "..~.~..",
       "..v.v..",
       ".1...1.",
       "...2...",
@@ -474,7 +482,7 @@ const RAW = [
       ".......",
       "..v....",
       ".z...m.",
-      ".......",
+      "~.....~",
       "1..2..1",
       "..n....",
     ],
@@ -498,7 +506,7 @@ const RAW = [
     ai: AI.bold,
     rows: [
       "d..n..h",
-      ".a...e.",
+      ".s...e.",
       "..~.~..",
       ".n.i.n.",
       "..~.~..",
@@ -543,7 +551,7 @@ const RAW = [
       ".~~.~~.",
       "...n...",
       "..4.3..",
-      ".1...1.",
+      ".1.5.1.",
       ".......",
       "...n...",
     ],
@@ -611,6 +619,7 @@ export function materialize(def) {
     name: def.name,
     blurb: def.blurb || "",
     guide: !!def.guide,
+    tip: def.tip || "",
     ai: def.ai,
     rows: def.rows.length,
     cols: width,

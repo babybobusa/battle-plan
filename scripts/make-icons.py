@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw original Hex Fronts icons. No third-party art."""
+"""Draw original Battle Plan icons. No third-party art."""
 import struct
 import zlib
 from pathlib import Path

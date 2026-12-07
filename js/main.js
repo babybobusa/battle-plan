@@ -35,8 +35,14 @@ const GUIDE = [
   },
 ];
 
+const TIPS = {
+  heli: "Helicopters cross water and ignore mines, fire, and frost. A friendly pad converts a march for free.",
+  hover: "Hovercraft cross water, but traps still hit them. A friendly dock converts a march.",
+  shroud: "Shroud trucks blank enemy towers for a few seconds and cover nearby friends.",
+};
+
 function freshSave() {
-  return { gold: 0, unlocked: 1, cleared: {}, mute: false, guideSeen: false };
+  return { gold: 0, unlocked: 1, cleared: {}, mute: false, guideSeen: false, tips: {} };
 }
 
 function loadSave() {
@@ -50,6 +56,7 @@ function loadSave() {
       cleared: s.cleared && typeof s.cleared === "object" ? s.cleared : {},
       mute: !!s.mute,
       guideSeen: !!s.guideSeen,
+      tips: s.tips && typeof s.tips === "object" ? s.tips : {},
     };
   } catch {
     return freshSave();
@@ -233,7 +240,12 @@ function startLevel(id) {
   if (guideOpen) renderGuide();
   running = !guideOpen;
   $("level-name").textContent = `${level.id}. ${level.name}`;
-  $("blurb").textContent = level.blurb || "Drag from a blue yard.";
+  const firstTip = level.tip && TIPS[level.tip] && !save.tips[level.tip];
+  $("blurb").textContent = firstTip ? TIPS[level.tip] : level.blurb || "Drag from a blue yard.";
+  if (firstTip) {
+    save.tips[level.tip] = true;
+    writeSave();
+  }
   showScreen("play");
   syncGold();
   requestAnimationFrame(() => {
@@ -342,7 +354,7 @@ function onUp(e) {
       issueMarch(game, path);
       blurbOn = false;
     } else if (plan.sends?.some((s) => !s.legal)) {
-      toast("Armor can't cross water. Route through a rotor, or walk around.");
+      toast("Tanks can't cross water. Use a helipad or hover dock, or walk around.");
     }
   } else if (pointer.mode === "aim" && pointer.hex) {
     confirmStrike(pointer.hex);

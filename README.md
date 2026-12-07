@@ -1,4 +1,4 @@
-# Hex Fronts
+# Battle Plan
 
 A phone-first hex tactics game. Drag from your yards to march troops, chain several yards in one stroke, and capture every yard on the map. It also plays with a mouse. Progress and gold are saved in the browser. There are no ads and no purchases. Gold comes only from winning maps, and it is spent only on the strike.
 
@@ -20,7 +20,7 @@ That runs the rules checks and a bot that must clear all 30 maps.
 
 Guides for the hex game this is inspired by never publish a per-level gold table. A player note describes the lower-left battle button as costing 250, so the strike costs **250**.
 
-A typical first clear that keeps a 250 strike expensive is about `50 + 2×(level−1)`. A typical repeat is about 20. Hex Fronts pays double that:
+A typical first clear that keeps a 250 strike expensive is about `50 + 2×(level−1)`. A typical repeat is about 20. Battle Plan pays double that:
 
 - First clear of map N: `100 + 4×(N−1)` gold (map 1 is 100, map 30 is 216)
 - Clearing a map again: 40 gold

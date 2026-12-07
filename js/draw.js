@@ -1,4 +1,4 @@
-/** Original canvas art for Hex Fronts. Pointy-top hexes, flat shapes. */
+/** Original canvas art for Battle Plan. Pointy-top hexes and unit drawings. */
 
 import { hexToPoint, hexCorners, dist } from "./hex.js";
 import { STRIKE_RADIUS } from "./sim.js";
@@ -116,45 +116,306 @@ function diamond(ctx, x, y, r) {
   ctx.fill();
 }
 
-function drawIcon(ctx, kind, x, y, r, time) {
-  ctx.save();
-  ctx.translate(x, y - r * 0.55);
-  ctx.strokeStyle = "rgba(255,255,255,0.92)";
-  ctx.fillStyle = "rgba(255,255,255,0.92)";
-  ctx.lineWidth = Math.max(1.4, r * 0.12);
-  ctx.lineCap = "round";
-  if (kind === "pad") {
+function rr(ctx, x, y, w, h, rad) {
+  const r = Math.max(0, Math.min(rad, Math.abs(w) / 2, Math.abs(h) / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function drawTank(ctx, s, fill, deep) {
+  ctx.fillStyle = "rgba(12, 24, 36, 0.28)";
+  ctx.beginPath();
+  ctx.ellipse(0, s * 0.62, s * 0.95, s * 0.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#1b1814";
+  rr(ctx, -s * 0.98, -s * 0.62, s * 1.96, s * 0.3, 3);
+  ctx.fill();
+  rr(ctx, -s * 0.98, s * 0.32, s * 1.96, s * 0.3, 3);
+  ctx.fill();
+  ctx.strokeStyle = "#a08a68";
+  ctx.lineWidth = Math.max(1, s * 0.07);
+  for (let i = -3; i <= 3; i++) {
     ctx.beginPath();
-    ctx.arc(0, r * 0.42, r * 0.34, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.save();
-    ctx.translate(0, r * 0.42);
-    ctx.rotate(time * 8);
-    ctx.beginPath();
-    ctx.moveTo(-r * 0.28, 0);
-    ctx.lineTo(r * 0.28, 0);
-    ctx.moveTo(0, -r * 0.28);
-    ctx.lineTo(0, r * 0.28);
-    ctx.stroke();
-    ctx.restore();
-  } else if (kind === "skiff") {
-    ctx.beginPath();
-    ctx.ellipse(0, 2, r * 0.42, r * 0.2, 0, 0, Math.PI * 2);
-    ctx.stroke();
-  } else if (kind === "turret") {
-    ctx.strokeRect(-r * 0.16, -r * 0.05, r * 0.32, r * 0.38);
-    ctx.beginPath();
-    ctx.moveTo(0, -r * 0.05);
-    ctx.lineTo(r * 0.34, -r * 0.28);
-    ctx.stroke();
-  } else {
-    ctx.beginPath();
-    ctx.moveTo(-r * 0.28, r * 0.12);
-    ctx.lineTo(0, -r * 0.22);
-    ctx.lineTo(r * 0.28, r * 0.12);
+    ctx.moveTo(i * s * 0.24, -s * 0.56);
+    ctx.lineTo(i * s * 0.24, -s * 0.36);
+    ctx.moveTo(i * s * 0.24, s * 0.38);
+    ctx.lineTo(i * s * 0.24, s * 0.56);
     ctx.stroke();
   }
+  ctx.fillStyle = fill;
+  rr(ctx, -s * 0.72, -s * 0.4, s * 1.44, s * 0.8, s * 0.14);
+  ctx.fill();
+  ctx.lineWidth = Math.max(1, s * 0.06);
+  ctx.strokeStyle = "rgba(255,255,255,0.65)";
+  ctx.stroke();
+  ctx.fillStyle = deep;
+  ctx.beginPath();
+  ctx.arc(s * 0.08, -s * 0.02, s * 0.32, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#243044";
+  rr(ctx, s * 0.22, -s * 0.08, s * 0.78, s * 0.14, 2);
+  ctx.fill();
+}
+
+function drawHeli(ctx, s, fill, deep, time) {
+  ctx.fillStyle = deep;
+  rr(ctx, -s * 1.15, -s * 0.07, s * 0.72, s * 0.14, 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-s * 1.12, 0);
+  ctx.lineTo(-s * 1.32, -s * 0.32);
+  ctx.lineTo(-s * 0.9, -s * 0.02);
+  ctx.fill();
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.ellipse(s * 0.08, 0.02 * s, s * 0.58, s * 0.32, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineWidth = Math.max(1, s * 0.06);
+  ctx.strokeStyle = "white";
+  ctx.stroke();
+  ctx.fillStyle = "rgba(214, 242, 255, 0.92)";
+  ctx.beginPath();
+  ctx.ellipse(s * 0.32, -s * 0.02, s * 0.16, s * 0.13, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#243044";
+  ctx.lineWidth = Math.max(1, s * 0.05);
+  ctx.beginPath();
+  ctx.moveTo(-s * 0.22, s * 0.26);
+  ctx.lineTo(-s * 0.22, s * 0.4);
+  ctx.lineTo(s * 0.36, s * 0.4);
+  ctx.moveTo(s * 0.18, s * 0.26);
+  ctx.lineTo(s * 0.18, s * 0.4);
+  ctx.stroke();
+  ctx.save();
+  ctx.rotate(time * 16);
+  ctx.strokeStyle = "rgba(24, 32, 44, 0.9)";
+  ctx.lineWidth = Math.max(1.6, s * 0.09);
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(-s * 1.2, 0);
+  ctx.lineTo(s * 1.2, 0);
+  ctx.moveTo(0, -s * 0.34);
+  ctx.lineTo(0, s * 0.34);
+  ctx.stroke();
   ctx.restore();
+  ctx.fillStyle = "#243044";
+  ctx.beginPath();
+  ctx.arc(0, 0, s * 0.07, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawHover(ctx, s, fill, deep, time) {
+  ctx.fillStyle = "rgba(255,255,255,0.72)";
+  ctx.beginPath();
+  ctx.ellipse(0, s * 0.1, s * 1.08, s * 0.62, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(90, 120, 140, 0.45)";
+  ctx.stroke();
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, s * 0.84, s * 0.4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "white";
+  ctx.lineWidth = Math.max(1, s * 0.06);
+  ctx.stroke();
+  ctx.fillStyle = deep;
+  rr(ctx, -s * 0.08, -s * 0.28, s * 0.55, s * 0.34, 3);
+  ctx.fill();
+  ctx.save();
+  ctx.translate(-s * 0.38, 0);
+  ctx.rotate(time * 12);
+  ctx.strokeStyle = "#243044";
+  ctx.lineWidth = Math.max(1, s * 0.06);
+  ctx.beginPath();
+  ctx.arc(0, 0, s * 0.2, 0, Math.PI * 2);
+  ctx.moveTo(-s * 0.18, 0);
+  ctx.lineTo(s * 0.18, 0);
+  ctx.moveTo(0, -s * 0.18);
+  ctx.lineTo(0, s * 0.18);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawShroudTruck(ctx, s, fill, deep, time) {
+  ctx.fillStyle = "#1b1814";
+  ctx.beginPath();
+  ctx.arc(-s * 0.55, s * 0.34, s * 0.18, 0, Math.PI * 2);
+  ctx.arc(s * 0.48, s * 0.34, s * 0.18, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#d7dde6";
+  ctx.beginPath();
+  ctx.arc(-s * 0.55, s * 0.34, s * 0.07, 0, Math.PI * 2);
+  ctx.arc(s * 0.48, s * 0.34, s * 0.07, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = fill;
+  rr(ctx, -s * 0.98, -s * 0.28, s * 1.15, s * 0.56, 3);
+  ctx.fill();
+  ctx.strokeStyle = "white";
+  ctx.lineWidth = Math.max(1, s * 0.05);
+  ctx.stroke();
+  ctx.fillStyle = deep;
+  rr(ctx, s * 0.12, -s * 0.22, s * 0.58, s * 0.5, 3);
+  ctx.fill();
+  ctx.fillStyle = "rgba(214, 242, 255, 0.95)";
+  rr(ctx, s * 0.4, -s * 0.12, s * 0.18, s * 0.18, 2);
+  ctx.fill();
+  ctx.strokeStyle = "#243044";
+  ctx.lineWidth = Math.max(1.2, s * 0.06);
+  ctx.beginPath();
+  ctx.moveTo(-s * 0.4, -s * 0.28);
+  ctx.lineTo(-s * 0.4, -s * 0.58);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(-s * 0.28, -s * 0.58, s * 0.2, Math.PI * 0.85, Math.PI * 1.7);
+  ctx.stroke();
+  ctx.strokeStyle = fill;
+  ctx.globalAlpha = 0.45;
+  ctx.beginPath();
+  ctx.arc(-s * 0.4, -s * 0.5, s * (0.28 + (Math.sin(time * 5) + 1) * 0.12), 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
+function drawVehicle(ctx, kind, s, fill, deep, time) {
+  if (kind === "heli") drawHeli(ctx, s, fill, deep, time);
+  else if (kind === "hover") drawHover(ctx, s, fill, deep, time);
+  else if (kind === "shroud") drawShroudTruck(ctx, s, fill, deep, time);
+  else drawTank(ctx, s, fill, deep);
+}
+
+function drawBaseArt(ctx, base, r, time) {
+  const [fill, deep] = faction(base.owner);
+  if (base.kind === "pad") {
+    ctx.fillStyle = "#e8eef3";
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = fill;
+    ctx.lineWidth = Math.max(3, r * 0.12);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.52, 0, Math.PI * 2);
+    ctx.lineWidth = Math.max(1.5, r * 0.06);
+    ctx.stroke();
+    ctx.fillStyle = fill;
+    for (let i = 0; i < 4; i++) {
+      const a = (Math.PI / 2) * i + Math.PI / 4;
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * r * 0.76, Math.sin(a) * r * 0.76, r * 0.08, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.save();
+    ctx.rotate(time * 8);
+    ctx.strokeStyle = deep;
+    ctx.lineWidth = Math.max(1.4, r * 0.06);
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.7, 0);
+    ctx.lineTo(r * 0.7, 0);
+    ctx.stroke();
+    ctx.restore();
+  } else if (base.kind === "skiff") {
+    ctx.fillStyle = "#d8c7a4";
+    rr(ctx, -r, -r * 0.15, r * 2, r * 0.85, 4);
+    ctx.fill();
+    ctx.fillStyle = "#3aa0c8";
+    rr(ctx, -r, r * 0.38, r * 2, r * 0.28, 2);
+    ctx.fill();
+    ctx.save();
+    ctx.translate(0, -r * 0.05);
+    drawHover(ctx, r * 0.55, fill, deep, time);
+    ctx.restore();
+  } else if (base.kind === "shroud") {
+    ctx.fillStyle = "#d9c7a2";
+    rr(ctx, -r, r * 0.15, r * 2, r * 0.7, 3);
+    ctx.fill();
+    ctx.fillStyle = fill;
+    rr(ctx, -r * 0.85, -r * 0.85, r * 1.7, r * 1.05, 3);
+    ctx.fill();
+    ctx.fillStyle = deep;
+    rr(ctx, -r * 0.85, -r * 0.85, r * 1.7, r * 0.22, 2);
+    ctx.fill();
+    ctx.save();
+    ctx.translate(0, -r * 0.95);
+    ctx.strokeStyle = "#243044";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -r * 0.28);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(r * 0.12, -r * 0.28, r * 0.18, Math.PI * 0.8, Math.PI * 1.7);
+    ctx.stroke();
+    ctx.restore();
+  } else if (base.kind === "turret") {
+    ctx.fillStyle = "#d5c8b0";
+    rr(ctx, -r * 0.7, r * 0.15, r * 1.4, r * 0.55, 3);
+    ctx.fill();
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.42, r * 0.45);
+    ctx.lineTo(-r * 0.24, -r * 0.62);
+    ctx.lineTo(r * 0.24, -r * 0.62);
+    ctx.lineTo(r * 0.42, r * 0.45);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "white";
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.strokeStyle = "#243044";
+    ctx.lineWidth = Math.max(2, r * 0.1);
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.15);
+    ctx.lineTo(r * 0.72, -r * 0.42);
+    ctx.stroke();
+    if (base.silent > 0) {
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = "#f0a202";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.05, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  } else {
+    ctx.fillStyle = "#d9c7a2";
+    rr(ctx, -r, r * 0.05, r * 2, r * 0.8, 4);
+    ctx.fill();
+    ctx.fillStyle = fill;
+    rr(ctx, -r * 0.82, -r * 0.9, r * 1.64, r * 1.05, 3);
+    ctx.fill();
+    ctx.fillStyle = deep;
+    rr(ctx, -r * 0.82, -r * 0.9, r * 1.64, r * 0.22, 2);
+    ctx.fill();
+    ctx.fillStyle = "#2c261e";
+    rr(ctx, -r * 0.26, -r * 0.15, r * 0.52, r * 0.5, 2);
+    ctx.fill();
+    ctx.save();
+    ctx.translate(r * 0.42, r * 0.28);
+    drawTank(ctx, r * 0.32, fill, deep);
+    ctx.restore();
+  }
+}
+
+function badge(ctx, text, x, y, size, bg) {
+  ctx.font = `800 ${size}px system-ui, sans-serif`;
+  const w = Math.max(size * 1.35, ctx.measureText(text).width + size * 0.7);
+  const h = size * 1.25;
+  ctx.fillStyle = bg;
+  rr(ctx, x - w / 2, y - h / 2, w, h, h / 2);
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "white";
+  ctx.stroke();
+  ctx.fillStyle = "white";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, x, y + 0.5);
 }
 
 function label(ctx, text, x, y, size, fill) {
@@ -245,26 +506,12 @@ export function drawBoard(ctx, game, view) {
 
   for (const base of game.bases) {
     const c = center(base.q, base.r, view);
-    const [fill, deep] = faction(base.owner);
-    const r = view.size * 0.46;
-    ctx.beginPath();
-    ctx.ellipse(c.x, c.y + r * 0.85, r * 0.7, r * 0.22, 0, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(20, 40, 70, 0.15)";
-    ctx.fill();
-    ctx.beginPath();
-    if (base.kind === "skiff") ctx.ellipse(c.x, c.y, r * 1.12, r * 0.78, 0, 0, Math.PI * 2);
-    else if (base.kind === "turret") ctx.rect(c.x - r * 0.78, c.y - r * 0.78, r * 1.56, r * 1.56);
-    else ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
-    ctx.fillStyle = fill;
-    ctx.fill();
-    ctx.lineWidth = Math.max(2, r * 0.1);
-    ctx.strokeStyle = "white";
-    ctx.stroke();
-    if (base.kind === "pad") {
-      ctx.beginPath();
-      ctx.arc(c.x, c.y, r * 0.62, 0, Math.PI * 2);
-      ctx.stroke();
-    }
+    const [, deep] = faction(base.owner);
+    const r = view.size * 0.5;
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    drawBaseArt(ctx, base, r, view.time || 0);
+    ctx.restore();
     const cap = Math.max(1, base.cap);
     const ratio = Math.min(1, base.troops / cap);
     ctx.beginPath();
@@ -272,9 +519,7 @@ export function drawBoard(ctx, game, view) {
     ctx.strokeStyle = base.troops > base.cap ? "#ffb020" : deep;
     ctx.lineWidth = 3;
     ctx.stroke();
-    drawIcon(ctx, base.kind, c.x, c.y, r, view.time || 0);
-    const font = Math.max(12, r * (base.troops >= 100 ? 0.62 : 0.78));
-    label(ctx, String(base.troops), c.x, c.y + r * 0.22, font, "#fff");
+    badge(ctx, String(base.troops), c.x, c.y + r * 0.72, Math.max(11, r * 0.42), deep);
   }
 
   if (plan?.sends) {
@@ -292,31 +537,15 @@ export function drawBoard(ctx, game, view) {
     const pb = center(b.q, b.r, view);
     const x = pa.x + (pb.x - pa.x) * t;
     const y = pa.y + (pb.y - pa.y) * t;
-    const [fill] = faction(g.owner);
-    const rad = Math.max(11, view.size * 0.28);
-    ctx.beginPath();
-    if (g.kind === "skiff" || g.kind === "hover") ctx.ellipse(x, y, rad * 1.15, rad * 0.82, 0, 0, Math.PI * 2);
-    else ctx.arc(x, y, rad, 0, Math.PI * 2);
-    ctx.fillStyle = fill;
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = "white";
-    ctx.stroke();
-    if (g.kind === "air") {
-      ctx.save();
-      ctx.translate(x, y - rad * 0.1);
-      ctx.rotate((view.time || 0) * 10);
-      ctx.strokeStyle = "white";
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(-rad, 0);
-      ctx.lineTo(rad, 0);
-      ctx.moveTo(0, -rad * 0.7);
-      ctx.lineTo(0, rad * 0.7);
-      ctx.stroke();
-      ctx.restore();
-    }
-    label(ctx, String(g.amount), x, y, Math.max(11, rad * 0.85), "#fff");
+    const [fill, deep] = faction(g.owner);
+    const s = Math.max(13, view.size * 0.34);
+    const ang = Math.atan2(pb.y - pa.y, pb.x - pa.x);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    drawVehicle(ctx, g.kind, s, fill, deep, view.time || 0);
+    ctx.restore();
+    badge(ctx, String(g.amount), x, y + s * 0.95, Math.max(11, s * 0.55), deep);
   }
 
   for (const f of game.fx) {

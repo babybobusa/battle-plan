@@ -119,6 +119,67 @@ function run(game, seconds, dt = 0.1) {
   assert(loss < Infinity, `converted route is legal, loss ${loss}`);
 }
 
+// Hovercraft cross water. A friendly dock converts tanks so they can too.
+{
+  const fly = tiny(["3~n"]);
+  assert(pathOf(fly, [0, 0], [2, 0]).path, "hovercraft crosses water");
+}
+{
+  const conv = tiny(["1.3", "~~~", "..n"]);
+  const src = conv.bases.find((b) => b.kind === "fort");
+  const dock = conv.bases.find((b) => b.kind === "skiff");
+  const via = route(conv, src, conv.bases.find((b) => b.owner === "neutral"));
+  assert(via && via.some((h) => h.q === dock.q && h.r === dock.r), "tanks route through a hover dock");
+  assert(travelLoss(conv, via, marchKind("fort"), "player") < Infinity, "dock conversion makes the water legal");
+}
+
+// Capturing a helipad, then marching, sends helicopters.
+{
+  const game = tiny(["1b"], { "0,0": { troops: 20, cap: 30, growth: 0 }, "1,0": { troops: 6, cap: 20, growth: 0 } });
+  const { path } = pathOf(game, [0, 0], [1, 0]);
+  issueMarch(game, path);
+  run(game, 3);
+  const pad = game.bases.find((b) => b.kind === "pad");
+  assert(pad.owner === "player" && pad.troops === 14, `fight then hold the pad, got ${pad.owner} ${pad.troops}`);
+  const foe = { q: pad.q + 1, r: pad.r };
+  game.hexes.set(`${foe.q},${foe.r}`, { ...foe, terrain: "land" });
+  game.bases.push({
+    id: 9,
+    q: foe.q,
+    r: foe.r,
+    owner: "red",
+    kind: "fort",
+    troops: 3,
+    cap: 20,
+    growth: 0,
+    frac: 0,
+    cool: 0,
+  });
+  const hopped = route(game, pad, game.bases[game.bases.length - 1]);
+  dispatch(game, pad, hopped);
+  assert(game.groups[0].kind === "heli", `pad sends helicopters, got ${game.groups[0] && game.groups[0].kind}`);
+}
+
+// A shroud truck silences a nearby enemy tower and shields friends from its fire.
+{
+  const game = tiny(["d1n", "5.."], {
+    "0,0": { troops: 40, cap: 40, growth: 0 },
+    "1,0": { troops: 18, cap: 30, growth: 0 },
+    "2,0": { troops: 12 },
+    "0,1": { troops: 10, cap: 20, growth: 0 },
+  });
+  const shroud = game.bases.find((b) => b.kind === "shroud");
+  const neutral = game.bases.find((b) => b.owner === "neutral");
+  const home = game.bases.find((b) => b.kind === "fort" && b.owner === "player");
+  dispatch(game, shroud, route(game, shroud, neutral));
+  run(game, 0.3);
+  const tower = game.bases.find((b) => b.kind === "turret");
+  assert(tower.silent > 1, `tower silenced, got ${tower.silent}`);
+  const before = home.troops;
+  run(game, 2);
+  assert(home.troops === before, `silenced tower does not fire, ${before} -> ${home.troops}`);
+}
+
 // Mines delete a thin stack and leave a thick one.
 {
   const game = tiny(["1mn"], { "0,0": { troops: 20, cap: 40, growth: 0 }, "2,0": { troops: 30, cap: 40, growth: 0 } });
