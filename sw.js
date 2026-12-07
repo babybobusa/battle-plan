@@ -1,4 +1,4 @@
-const CACHE = "hex-fronts-v1";
+const CACHE = "battle-plan-v1";
 const FILES = [
   "./",
   "./index.html",

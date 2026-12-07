@@ -1,8 +1,8 @@
-/** Rules for Hex Fronts. No rendering, no DOM. */
+/** Rules for Battle Plan. No rendering, no DOM. */
 
 import { key, neighbors, dist, lerp, cubeDist, mulberry32 } from "./hex.js";
 
-export const SPEED = { ground: 1.92, hover: 2.28, air: 2.9 };
+export const SPEED = { tank: 1.92, hover: 2.28, heli: 2.95, shroud: 1.7 };
 export const MINE_DMG = 25;
 export const FIRE_DPS = 12;
 export const BURN_DPS = 7;
@@ -18,17 +18,37 @@ export const STRIKE_RADIUS = 1;
 export const STRIKE_COST = 250;
 export const MEET_DIST = 0.5;
 
+export const SHROUD_SILENCE = 3.4;
+export const SHROUD_COVER = 1.15;
+
 const WOKE = {
   fort: { cap: 34, growth: 1.15 },
   pad: { cap: 28, growth: 1.08 },
   skiff: { cap: 30, growth: 1.12 },
+  shroud: { cap: 30, growth: 1.05 },
   turret: { cap: 32, growth: 0.72 },
 };
 
 export function marchKind(baseKind) {
-  if (baseKind === "pad") return "air";
+  if (baseKind === "pad") return "heli";
   if (baseKind === "skiff") return "hover";
-  return "ground";
+  if (baseKind === "shroud") return "shroud";
+  return "tank";
+}
+
+function blocksWater(kind) {
+  return kind === "tank" || kind === "shroud";
+}
+
+function ignoresTraps(kind) {
+  return kind === "heli";
+}
+
+function convertKind(base) {
+  if (!base) return null;
+  if (base.kind === "pad") return "heli";
+  if (base.kind === "skiff") return "hover";
+  return null;
 }
 
 export function createGame(level, seed = 1) {
@@ -102,11 +122,12 @@ export function travelLoss(game, path, kind, owner) {
     if (!cell) return Infinity;
     const b = baseAt(game, path[i]);
     const last = i === path.length - 1;
-    if (cell.terrain === "water" && k === "ground") return Infinity;
+    if (cell.terrain === "water" && blocksWater(k)) return Infinity;
     if (b && !last && b.owner !== owner) return Infinity;
-    if (k !== "air" && cell.terrain === "mine") loss += MINE_DMG;
-    if (k !== "air" && cell.terrain === "fire") loss += 10;
-    if (b && b.owner === owner && b.kind === "pad" && !last) k = "air";
+    if (!ignoresTraps(k) && cell.terrain === "mine") loss += MINE_DMG;
+    if (!ignoresTraps(k) && cell.terrain === "fire") loss += 10;
+    const nextKind = !last && b && b.owner === owner ? convertKind(b) : null;
+    if (nextKind) k = nextKind;
   }
   return loss;
 }
@@ -226,15 +247,16 @@ export function route(game, src, dest) {
       let kind = cur.kind;
       const b = baseAt(game, n);
       const isGoal = key(n.q, n.r) === goalK;
-      if (cell.terrain === "water" && kind === "ground") continue;
+      if (cell.terrain === "water" && blocksWater(kind)) continue;
       if (b && !isGoal && b.owner !== src.owner) continue;
       let step = 1;
-      if (kind !== "air") {
+      if (!ignoresTraps(kind)) {
         if (cell.terrain === "mine") step = 12;
         else if (cell.terrain === "fire") step = 4;
         else if (cell.terrain === "frost") step = 2;
       }
-      if (b && b.owner === src.owner && b.kind === "pad" && !isGoal) kind = "air";
+      const turned = b && b.owner === src.owner && !isGoal ? convertKind(b) : null;
+      if (turned) kind = turned;
       const nk = key(n.q, n.r) + "|" + kind;
       const nd = cost.get(ck) + step;
       if (nd < (cost.get(nk) ?? Infinity)) {
@@ -256,8 +278,8 @@ function groupPos(g) {
 }
 
 function speedOf(game, g) {
-  let s = SPEED[g.kind] || SPEED.ground;
-  if (g.kind === "air") return s;
+  let s = SPEED[g.kind] || SPEED.tank;
+  if (ignoresTraps(g.kind)) return s;
   const here = g.path[g.seg];
   const next = g.path[g.seg + 1];
   const a = cellAt(game, here);
@@ -287,13 +309,13 @@ function enterHex(game, g) {
     g.amount = 0;
     return;
   }
-  if (cell.terrain === "water" && g.kind === "ground") {
+  if (cell.terrain === "water" && blocksWater(g.kind)) {
     g.amount = 0;
     pushEvent(game, "splash");
     fx(game, { type: "splash", q: hex.q, r: hex.r, life: 0.4 });
     return;
   }
-  if (g.kind !== "air" && cell.terrain === "mine") {
+  if (!ignoresTraps(g.kind) && cell.terrain === "mine") {
     const k = key(hex.q, hex.r);
     if (!g.mined.has(k)) {
       g.mined.add(k);
@@ -327,7 +349,11 @@ function advanceGroup(game, g, dt) {
         g.arrived = true;
         return;
       }
-      if (b && b.owner === g.owner && b.kind === "pad") g.kind = "air";
+      const turned = b && b.owner === g.owner ? convertKind(b) : null;
+      if (turned) {
+        g.kind = turned;
+        pushEvent(game, "convert");
+      }
     } else {
       g.t += left * speed;
       left = 0;
@@ -336,7 +362,7 @@ function advanceGroup(game, g, dt) {
 }
 
 function scorch(game, g, dt) {
-  if (g.amount <= 0 || g.kind === "air") return;
+  if (g.amount <= 0 || ignoresTraps(g.kind)) return;
   const hex = g.path[g.seg];
   const cell = cellAt(game, hex);
   if (cell && cell.terrain === "fire") {
@@ -444,15 +470,40 @@ function nearestHex(g) {
   return g.path[Math.min(g.seg, g.path.length - 1)];
 }
 
+function coveredByShroud(game, group) {
+  const p = groupPos(group);
+  for (const g of game.groups) {
+    if (g.kind !== "shroud" || g.owner !== group.owner || g.amount <= 0) continue;
+    if (cubeDist(p, groupPos(g)) <= SHROUD_COVER) return true;
+  }
+  return false;
+}
+
+function applyShroud(game, dt) {
+  for (const b of game.bases) {
+    if (b.silent > 0) b.silent = Math.max(0, b.silent - dt);
+  }
+  for (const g of game.groups) {
+    if (g.kind !== "shroud" || g.amount <= 0) continue;
+    const h = nearestHex(g);
+    for (const b of game.bases) {
+      if (b.kind !== "turret" || b.owner === g.owner || b.owner === "neutral") continue;
+      if (dist(h, b) <= TURRET_RANGE) b.silent = Math.max(b.silent || 0, SHROUD_SILENCE);
+    }
+  }
+}
+
 function turrets(game, dt) {
+  applyShroud(game, dt);
   for (const base of game.bases) {
     if (base.kind !== "turret" || base.owner === "neutral" || base.troops < 1) continue;
+    if (base.silent > 0) continue;
     base.cool -= dt;
     if (base.cool > 0) continue;
     let best = null;
     let bestD = Infinity;
     for (const g of game.groups) {
-      if (g.owner === base.owner || g.amount <= 0) continue;
+      if (g.owner === base.owner || g.amount <= 0 || coveredByShroud(game, g)) continue;
       const h = nearestHex(g);
       const d = dist(base, h);
       if (d <= TURRET_RANGE && d < bestD) {
