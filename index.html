@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+    <meta name="theme-color" content="#1c7ef0" />
+    <meta name="description" content="Hex Fronts is a bright hex tactics game. Capture every base. Works offline on your phone." />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Hex Fronts" />
+    <title>Hex Fronts</title>
+    <link rel="icon" type="image/png" href="./favicon-32.png" />
+    <link rel="apple-touch-icon" href="./assets/icon-192.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="stylesheet" href="./css/game.css" />
+  </head>
+  <body>
+    <section id="screen-title" class="screen">
+      <div class="panel">
+        <svg class="mark" viewBox="0 0 92 92" aria-hidden="true">
+          <polygon points="46,6 82,26 82,66 46,86 10,66 10,26" fill="#1c7ef0" />
+          <polygon points="46,18 70,32 70,60 46,74 22,60 22,32" fill="#e7f4ff" />
+          <path d="M30 48 h14 l-4-6 M44 48 h14 l-4-6 M36 58 h14 l-4-6" fill="none" stroke="#1c7ef0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <h1>Hex Fronts</h1>
+        <p class="tag">March light. Take every hex.</p>
+        <div class="stack">
+          <button class="btn primary" id="go-campaign" type="button">Campaign</button>
+          <button class="btn" id="go-help" type="button">How to march</button>
+          <button class="btn ghost" id="mute-title" data-mute type="button">Sound on</button>
+        </div>
+        <p class="goldline"><span class="coin" aria-hidden="true"></span> <span id="gold-title">0</span> gold</p>
+        <p class="fine">Gold comes from victories. Add this page to your home screen to play offline.</p>
+      </div>
+    </section>
+
+    <section id="screen-help" class="screen" hidden>
+      <div class="topbar panel">
+        <button class="iconbtn" id="help-back" type="button" aria-label="Back">←</button>
+        <h2>How to march</h2>
+      </div>
+      <div class="scroll">
+        <article class="help-card">
+          <h3>Yards</h3>
+          <p>Blue yards are yours. They train troops up to a limit, then extra troops drift away. Gray yards never train. They only hold a fixed guard.</p>
+          <div class="rowbits"><i class="hexbit you"></i><i class="hexbit gray"></i></div>
+        </article>
+        <article class="help-card">
+          <h3>One stroke</h3>
+          <p>Press a blue yard and drag to any other yard. Release, and everyone there marches the hexes you traced. The yard you left is empty, so time the push.</p>
+          <p>Keep the stroke going through your other yards first. Each one you cross sends its troops too. Landing on your own yard reinforces it. Landing on a rival or a gray yard fights that guard. You take the yard only if its number drops below zero.</p>
+        </article>
+        <article class="help-card">
+          <h3>Who can cross what</h3>
+          <p>Armor walks. Water stops it, and mines, fire, and frost hurt or slow it. A mine knocks 25 off a stack. Rotor pads fly over water and ignore traps. Drag armor through a pad and it lifts off. Skiffs cross water, but traps still catch them. Towers shoot enemies within two hexes. A fuller tower hits harder.</p>
+          <div class="key">
+            <span><i class="swatch" style="background:#4eb6d6"></i> water</span>
+            <span><i class="swatch" style="background:#5c4636"></i> mine</span>
+            <span><i class="swatch" style="background:#ff7a28"></i> fire</span>
+            <span><i class="swatch" style="background:#7ec8ee"></i> frost</span>
+          </div>
+        </article>
+        <article class="help-card">
+          <h3>The front</h3>
+          <p>Stacks that meet subtract. The survivor keeps marching. Win by taking every yard, gray ones included. If you hold no yards and have no troops still on the path, the front is lost. Gold stays with you. Try the map again.</p>
+          <p>A strike costs 250 gold and hits rivals in a small patch. It never touches you or gray yards. Drag empty ground to look around a tall map.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="screen-levels" class="screen" hidden>
+      <div class="topbar panel">
+        <button class="iconbtn" id="levels-back" type="button" aria-label="Back">←</button>
+        <h2>Campaign</h2>
+        <span class="goldpill"><span class="coin" aria-hidden="true"></span> <span id="gold-levels">0</span></span>
+      </div>
+      <div class="scroll"><div class="grid" id="level-grid"></div></div>
+    </section>
+
+    <section id="screen-play" class="screen" hidden>
+      <header class="hud">
+        <button class="iconbtn" id="pause-btn" type="button" aria-label="Pause">II</button>
+        <h2 id="level-name">Map</h2>
+        <span class="goldpill"><span class="coin" aria-hidden="true"></span> <span id="gold-play">0</span></span>
+      </header>
+      <canvas id="board"></canvas>
+      <footer class="dock">
+        <button class="strike" id="strike" type="button">
+          Strike
+          <small><span class="coin" aria-hidden="true"></span> <span id="strike-cost">250</span></small>
+        </button>
+        <p id="blurb"></p>
+        <button class="iconbtn" id="help-play" type="button" aria-label="How to march">?</button>
+      </footer>
+      <div id="guide" class="sheet" hidden>
+        <div class="sheet-card">
+          <p class="kicker" id="guide-kicker">Step 1</p>
+          <h3 id="guide-title">Yards</h3>
+          <p id="guide-body"></p>
+          <div class="stack" style="margin-top:12px">
+            <button class="btn primary" id="guide-next" type="button">Next</button>
+          </div>
+        </div>
+      </div>
+      <div id="pause" class="sheet" hidden>
+        <div class="sheet-card">
+          <h3>Paused</h3>
+          <div class="stack" style="margin-top:12px">
+            <button class="btn primary" id="resume" type="button">Resume</button>
+            <button class="btn" id="retry" type="button">Retry map</button>
+            <button class="btn" id="to-levels" type="button">Campaign</button>
+            <button class="btn ghost" id="mute-pause" data-mute type="button">Sound on</button>
+          </div>
+        </div>
+      </div>
+      <div id="result" class="sheet" hidden>
+        <div class="sheet-card">
+          <h3 id="result-title">Front secured</h3>
+          <p id="result-copy"></p>
+          <p class="gain" id="result-gold" hidden></p>
+          <div class="stack">
+            <button class="btn primary" id="result-next" type="button">Next map</button>
+            <button class="btn" id="result-retry" type="button">Retry</button>
+            <button class="btn ghost" id="result-levels" type="button">Campaign</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <div id="toast" class="toast" role="status" hidden></div>
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>
