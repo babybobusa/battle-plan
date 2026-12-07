@@ -1,0 +1,16 @@
+{
+  "name": "Hex Fronts",
+  "short_name": "Hex Fronts",
+  "description": "A bright hex tactics game. Capture every yard. Gold comes from victories.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e7f4ff",
+  "theme_color": "#1c7ef0",
+  "lang": "en",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
